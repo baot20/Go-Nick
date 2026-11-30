@@ -2,9 +2,8 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = fs.readFileSync('game.js', 'utf8').replace('const game = new SquashGame();', '');
-const Court = { span: 12, depth: 16, dimensions: { width: 6.4, length: 9.75 },
-  groundDistance: (a,b) => Math.hypot((a.x-b.x)*6.4/12, (a.z-b.z)*9.75/16) };
-const api = vm.runInNewContext(source + ';({playerShot,flight,legVelocity,driveSetup,receivingPosition})', {Court});
+const courtSource = fs.readFileSync('court.js', 'utf8');
+const api = vm.runInNewContext(courtSource + '\n' + source + ';({Court,playerShot,flight,legVelocity,sample})');
 const speed = b => Math.hypot(...api.legVelocity(b.legs[0]));
 const gap = p => Math.min(p.x,12-p.x)*6.4/12;
 const compare = {};
@@ -53,4 +52,35 @@ for(const power of [0,.55,1])for(const quality of [.25,.65,.95]){
  }
  cases++;
 }
-console.log(JSON.stringify({paired:compare,geometryCases:cases,otherShotParameters:'unchanged'}));
+const {tin, serviceLine} = api.Court.dimensions;
+const frontHeight = ball => ball.legs.find(leg => leg.surface === 'front').to.y;
+for (const x of [1, 11]) for (const z of [5.4, 12]) {
+  const from = {x,z,y:.8};
+  const shots = (type, quality) => [0,.5,.8,1].map(power =>
+    api.flight(from, api.playerShot(from,type,power,false,quality)));
+  for (const type of ['straight','cross']) {
+    const heights = shots(type,.68).map(frontHeight);
+    assert.ok(heights[0]>serviceLine && heights[1]<serviceLine-.20, type + ': ' + heights);
+    assert.ok(heights[2]<1.15 && heights[3]>tin, type + ': ' + heights);
+    assert.ok(heights.every((height,i)=>!i || height<heights[i-1]));
+    assert.ok(frontHeight(shots(type,.25)[3])<serviceLine-.30);
+  }
+  const banks = shots('boost',.91);
+  for (const bank of banks) {
+    assert.equal(bank.legs[0].surface,'side');
+    assert.equal(bank.legs[1].surface,'front');
+    assert.equal(bank.legs[2].surface,z<7.2?'side':'floor');
+    assert.ok(frontHeight(bank)>tin+.04 && frontHeight(bank)<tin+.19);
+    assert.ok(bank.legs[0].to.y<.90);
+    const frontIndex = bank.legs.findIndex(leg => leg.surface === 'front');
+    assert.ok(Math.hypot(...api.legVelocity(bank.legs[frontIndex+1]))>6.5,
+      'BOAST should retain attacking pace after the front wall');
+    assert.ok(bank.firstBounce.endTime<1.40,'BOAST should reach the first bounce promptly');
+    for (let t=0;t<=bank.firstBounce.endTime;t+=.02) {
+      assert.ok(api.sample(bank,t).y<=.86,'Attacking boast should stay low through the first bounce');
+    }
+  }
+  assert.ok(frontHeight(banks.at(-1))<frontHeight(banks[0]));
+  assert.ok(speed(banks.at(-1))>speed(banks[0]));
+}
+console.log(JSON.stringify({paired:compare,geometryCases:cases,lowShotProfiles:'passed'}));

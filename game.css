@@ -64,13 +64,18 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 4px; }
   border-radius: 12px;
   padding: 6px 15px;
 }
-.score-side { display: grid; grid-template-columns: 34px 28px; align-items: center; gap: 8px; text-align: center; }
+.score-side { display: grid; grid-template-columns: 34px 28px; align-items: center; gap: 4px 8px; text-align: center; }
 .score-side + .score-divider + .score-side { grid-template-columns: 28px 34px; }
 .score-label { font-size: .875rem; color: var(--muted); white-space: nowrap; }
 .score strong { font: 800 2rem/.95 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
 #user-score { color: var(--lime); }
 #bot-score { color: var(--peach); }
 .score-divider { width: 10px; height: 2px; border-radius: 2px; background: #52637c; }
+.stamina-track { grid-column: 1 / -1; height: 3px; overflow: hidden; border-radius: 2px; background: #354457; }
+.stamina-fill { display: block; height: 100%; width: var(--stamina, 100%); background: var(--lime); transition: width .16s linear, background-color .16s linear; }
+#bot-stamina .stamina-fill { background: var(--peach); }
+.stamina-track[data-low="true"] .stamina-fill, #bot-stamina[data-low="true"] .stamina-fill { background: #ffc568; }
+@media (prefers-reduced-motion: reduce) { .stamina-fill { transition: none; } }
 
 .settings { display: flex; gap: 8px; justify-content: end; }
 .icon-button {

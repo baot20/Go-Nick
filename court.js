@@ -564,8 +564,9 @@ const Court = (() => {
       const angle = Math.atan2(p.y - tail.y, p.x - tail.x);
       const early = Math.max(0, 1 - ball.time / 0.13);
       const charged = ball.power > 0;
+      const finesse = ball.type === "drop" && ball.frontHit ? (ball.dropPreparation ?? 0) : 0;
       const color = ball.sweet ? "#d9ff95" : "#e3f5ff";
-      const thickness = (ball.sweet ? 5 : 2.7) + ball.power * 7;
+      const thickness = ((ball.sweet ? 5 : 2.7) + ball.power * 7) * (1 - 0.65 * finesse);
       ctx.save();
       ctx.lineCap = "round";
       for (let i = points.length - 1; i > 0; i -= 1) {
@@ -579,7 +580,7 @@ const Court = (() => {
         const segment = [[a.x, a.y], [b.x, b.y]];
         const taper = 0.25 + intensity * 0.75;
         if (charged) {
-          ctx.globalAlpha = intensity * ball.power * 0.25;
+          ctx.globalAlpha = intensity * ball.power * 0.25 * (1 - 0.75 * finesse);
           line(ctx, segment, paint, (thickness + 10 * ball.power) * taper);
         }
         ctx.globalAlpha = intensity ** 1.2 * (0.66 + ball.power * 0.32);
@@ -596,8 +597,10 @@ const Court = (() => {
       ctx.translate(p.x, p.y);
       ctx.rotate(rotation);
       if (charged) {
+        ctx.globalAlpha = 1 - 0.65 * finesse;
         oval(ctx, 0, 0, radius * (shapeX + 0.40 + ball.power * 0.55),
           radius * (shapeY + 0.34), color + "47");
+        ctx.globalAlpha = 1;
       }
       oval(ctx, 0, 0, radius * shapeX, radius * shapeY,
         ball.sweet && ball.time < 0.24 ? "#e4ffa0" : "#f7ffed", "#183147");
