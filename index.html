@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <title>回弹 · 壁球</title>
+  <link rel="stylesheet" href="game.css">
+  <script defer src="court.js"></script>
+  <script defer src="sound.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main class="game">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i></i></span>
+        <div><h1>回弹</h1><span>壁球</span></div>
+      </div>
+
+      <div class="score" aria-label="比分" aria-live="polite">
+        <div class="score-side"><span class="score-label">你</span><strong id="user-score">0</strong></div>
+        <span class="score-divider" aria-hidden="true"></span>
+        <div class="score-side"><strong id="bot-score">0</strong><span class="score-label">电脑</span></div>
+      </div>
+
+      <div class="settings">
+        <button id="sound" class="icon-button" type="button" aria-label="静音" title="静音">
+          <span class="sound-icon" aria-hidden="true"></span>
+        </button>
+        <button id="pause" class="icon-button" type="button" aria-label="暂停" title="暂停（Esc）">
+          <span class="pause-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <section id="arena" class="arena" aria-label="壁球场">
+      <canvas id="court" width="1200" height="650" aria-label="蓝色玻璃壁球场，两侧设有观众席。你操控绿色球员。"></canvas>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="serve" class="serve-dock">
+        <button type="button" data-serve="drive" title="也可用鼠标左键"><kbd>J</kbd><span>平抽发球</span></button>
+        <button type="button" data-serve="lob" title="也可用鼠标右键"><kbd>K</kbd><span>高球发球</span></button>
+      </div>
+
+      <div id="menu" class="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
+        <div class="menu-card">
+          <h2 id="menu-title"></h2>
+          <p id="menu-detail" hidden></p>
+          <button id="menu-action" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="controls">
+      <div class="keyboard">
+        <span class="binding"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 移动</span>
+        <span class="binding"><kbd>J</kbd> 直线</span>
+        <span class="binding"><kbd>K</kbd> 斜线</span>
+        <span class="binding"><kbd>L</kbd> 前场小球</span>
+        <span class="binding"><kbd>;</kbd><kbd>:</kbd> BOAST</span>
+      </div>
+      <p>按住蓄力，松开击球<span aria-hidden="true"> · </span>先到 7 分获胜</p>
+    </footer>
+
+    <div class="touch-controls" aria-label="触屏控制">
+      <div class="d-pad">
+        <button type="button" class="up" data-direction="up" aria-label="向前移动">↑</button>
+        <button type="button" class="left" data-direction="left" aria-label="向左移动">←</button>
+        <button type="button" class="down" data-direction="down" aria-label="向后移动">↓</button>
+        <button type="button" class="right" data-direction="right" aria-label="向右移动">→</button>
+      </div>
+      <div id="shot-pad" class="shot-pad">
+        <button type="button" data-shot="straight">直线</button>
+        <button type="button" data-shot="cross">斜线</button>
+        <button type="button" data-shot="drop">小球</button>
+        <button type="button" data-shot="boost">BOAST</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
