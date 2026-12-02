@@ -8,9 +8,10 @@ with sync_playwright() as p:
     page.on("pageerror",lambda e:errors.append(str(e)))
     page.add_init_script("let cb,time=100;window.requestAnimationFrame=f=>{cb=f;return 1};window.tick=(n=1)=>{for(let i=0;i<n;i++)cb(time+=1000/60)};")
     page.goto(Path("index.html").resolve().as_uri(),wait_until="networkidle")
+    page.locator("#quick-match").click();page.locator('[data-difficulty="easy"]').click()
     page.evaluate("tick(2)")
-    assert page.get_by_role("meter",name="你的体力").get_attribute("aria-valuenow")=="100"
-    assert page.get_by_role("meter",name="电脑体力").get_attribute("aria-valuenow")=="100"
+    assert page.get_by_role("meter",name="Nick stamina").get_attribute("aria-valuenow")=="100"
+    assert page.get_by_role("meter",name="Opponent stamina").get_attribute("aria-valuenow")=="100"
     page.evaluate("""game.reset();game.serve();
       window.originalBallStep=game.advanceBall;game.advanceBall=()=>{};
       Object.assign(game.user,{x:6,z:8.5});
@@ -24,7 +25,7 @@ with sync_playwright() as p:
       arrow("ArrowLeft",false);arrow("ArrowRight",false);
     """)
     stamina=page.evaluate("game.user.stamina")
-    assert 37<stamina<40,stamina
+    assert 24<stamina<27,stamina
     assert page.locator("#user-stamina").get_attribute("data-low")=="true"
     page.keyboard.press("Escape")
     before=page.evaluate("game.user.stamina")
@@ -33,12 +34,12 @@ with sync_playwright() as p:
     page.locator("#menu-action").click()
     page.evaluate("game.user.stamina=20;game.syncStamina();tick(495)")
     recovered=page.evaluate("game.user.stamina")
-    assert 40<recovered<41,recovered
-    assert page.locator("#user-stamina").get_attribute("data-low")=="false"
+    assert 30<recovered<31,recovered
+    assert page.locator("#user-stamina").get_attribute("data-low")=="true"
 
     page.evaluate("""game.user.stamina=25;game.bot.stamina=10;game.syncStamina();
       game.advanceBall=originalBallStep;game.draw(game);""")
-    assert "跑速96%" in page.locator("#user-stamina").get_attribute("aria-valuetext")
+    assert "movement 93%" in page.locator("#user-stamina").get_attribute("aria-valuetext")
     page.wait_for_timeout(220)
     page.screenshot(path="/tmp/rebound-stamina-desktop.png")
     page.evaluate("""window.originalHidden=Object.getOwnPropertyDescriptor(document,"hidden");
@@ -85,8 +86,9 @@ with sync_playwright() as p:
     mobile=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=2,is_mobile=True,has_touch=True)
     mobile.on("pageerror",lambda e:errors.append(str(e)))
     mobile.goto(Path("index.html").resolve().as_uri(),wait_until="networkidle")
-    mobile.get_by_role("button",name="平抽",exact=True).tap()
-    assert mobile.get_by_role("meter",name="你的体力").is_visible()
+    mobile.locator("#quick-match").tap();mobile.locator('[data-difficulty="easy"]').tap()
+    mobile.get_by_role("button",name="Flat serve",exact=True).tap()
+    assert mobile.get_by_role("meter",name="Nick stamina").is_visible()
     assert mobile.evaluate("document.documentElement.scrollWidth")==390
     mobile.screenshot(path="/tmp/rebound-stamina-mobile.png")
     assert not errors,errors

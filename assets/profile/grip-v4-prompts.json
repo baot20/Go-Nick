@@ -1,0 +1,17 @@
+{
+  "tool": "built-in image_gen",
+  "edits": [
+    {
+      "file": "nick-grip-u13-v4",
+      "ref": "/Users/luna/Documents/ChatGPT/壁球游戏复刻/assets/profile/nick-grip-u13-v3.png",
+      "prompt": "Use case: background-extraction. This is an existing character cutout with BROKEN alpha. Preserve this exact anime boy character and the short black grip in the fist without redrawing or changing the character. Remove ALL background contamination: black panels, black bands, green glow, brown glow, gray glow and floor shadows. Every pixel outside the character's silhouette must have alpha=0, fully genuinely TRANSPARENT, including all four image corners and the empty area left of the hand where the racket was removed. Keep black hair, navy shorts, skin, clothing, white shoes and the black grip opaque inside their correct silhouettes. Fine clean antialiased alpha only on the character edges. No new backdrop, no color fill, no shadow, no halo, no solid black or checkerboard rendered into the artwork. Keep the same 1024x1536 canvas, same character size, same position, same limb positions. Do not add a racket shaft or head: only the existing short handle remains. Output must be a true PNG cutout ready to overlay on detailed locker furniture, which must show through every part of the background.",
+      "source": "/Users/luna/.codex/generated_images/01a22276-d082-7753-a33e-b6fbd7053eb2/exec-514bc876-b0d8-4f78-80aa-3f21112a9040.png"
+    },
+    {
+      "file": "nina-grip-u13-v4",
+      "ref": "/Users/luna/Documents/ChatGPT/壁球游戏复刻/assets/profile/nina-grip-u13-v3.png",
+      "prompt": "Use case: background-extraction. This is an existing character cutout with BROKEN alpha. Preserve this exact anime girl character and the short black grip in the fist without redrawing or changing the character. Remove ALL background contamination: black panels, black bands, green glow, brown glow, gray glow and floor shadows. Every pixel outside the character's silhouette must have alpha=0, fully genuinely TRANSPARENT, including all four image corners and the empty area left of the hand where the racket was removed. Keep black hair, navy shorts, skin, clothing, white shoes and the black grip opaque inside their correct silhouettes. Fine clean antialiased alpha only on the character edges. No new backdrop, no color fill, no shadow, no halo, no solid black or checkerboard rendered into the artwork. Keep the same 1024x1536 canvas, same character size, same position, same limb positions. Do not add a racket shaft or head: only the existing short handle remains. Output must be a true PNG cutout ready to overlay on detailed locker furniture, which must show through every part of the background.",
+      "source": "/Users/luna/.codex/generated_images/01a22276-d082-7753-a33e-b6fbd7053eb2/exec-c11a1851-c521-4d74-be51-6c7b6c4618b7.png"
+    }
+  ]
+}

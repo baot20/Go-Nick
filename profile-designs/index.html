@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Go!Nick — Arcade Locker</title><link rel="stylesheet" href="profile.css"><script defer src="profile-art.js"></script><script defer src="profile.js"></script></head>
+<body data-layout="arcade">
+<nav class="design-bar" aria-label="Locker navigation"><a href="../index.html">Back to game</a><span>ARCADE LOCKER / JUNIOR TEAM</span><span class="locker-indicator">LOCKER 01</span></nav>
+<main class="profile-shell">
+<header class="profile-header"><a class="logo" href="../index.html">Go<span>!</span>Nick</a><div><span class="kicker">MAKE IT YOURS</span><h1>Player Profile</h1></div><span class="profile-badge">YOUR LOOK. YOUR GAME.</span></header>
+<div class="profile-body">
+<section class="customize" aria-labelledby="customize-title"><h2 id="customize-title">Build your look</h2>
+<fieldset class="gender-field"><legend>PLAYER</legend><div class="gender-toggle"><button type="button" data-gender="male" aria-pressed="true">Male</button><button type="button" data-gender="female" aria-pressed="false">Female</button></div></fieldset>
+<div class="outfit-fields">
+<fieldset><legend>SHIRT <span data-color-label="shirt">Lime</span></legend><div class="swatches" data-swatches="shirt"></div></fieldset>
+<fieldset><legend>SHORTS <span data-color-label="shorts">Navy</span></legend><div class="swatches" data-swatches="shorts"></div></fieldset>
+<fieldset><legend>SHOES <span data-color-label="shoes">White</span></legend><div class="swatches" data-swatches="shoes"></div></fieldset>
+</div>
+<fieldset class="racket-field"><legend>RACKET SHAPE</legend><div class="racket-options"><button type="button" data-racket="teardrop" aria-pressed="true"><canvas data-racket-icon="teardrop" width="80" height="160" aria-hidden="true"></canvas><strong>Teardrop</strong><small>Open throat</small></button><button type="button" data-racket="classic" aria-pressed="false"><canvas data-racket-icon="classic" width="80" height="160" aria-hidden="true"></canvas><strong>Classic</strong><small>Closed throat</small></button></div></fieldset>
+</section>
+<section class="hero-preview" aria-label="Live manga character preview"><span class="preview-label">YOUR LOCKER · YOUR LOOK</span><div class="locker-scene" aria-hidden="true"></div><canvas id="portrait" width="512" height="768" aria-label="Anime player with selected outfit colors"></canvas><div class="hero-caption"><h2 id="player-name">NICK</h2><span id="player-facts">13 YEARS · 155 CM · U15</span></div><span id="art-loading" class="art-loading" role="status">Loading player…</span></section>
+<aside class="game-preview"><div class="pixel-header"><span class="live-dot" aria-hidden="true"></span><h2>On-court look</h2><span>LIVE</span></div><div class="pixel-stage"><canvas id="pixel" width="260" height="240" aria-label="Live pixel player preview"></canvas></div><p class="preview-tip">Your manga portrait and pixel player update together.</p><div class="kit-card"><canvas id="racket-model" class="racket-model" width="120" height="260" aria-label="Selected squash racket"></canvas><span class="kicker">MATCH KIT</span><strong id="kit-racket">Teardrop</strong><div class="kit-colors"><i data-kit="shirt"></i><i data-kit="shorts"></i><i data-kit="shoes"></i><span>SHIRT / SHORTS / SHOES</span></div></div><p class="design-note" id="design-note">Kit up. Step on court. Make it yours.</p></aside>
+</div>
+<footer class="profile-footer"><button id="reset" class="reset-button" type="button">Reset look</button><span id="save-status" role="status">Design preview · Gameplay outfit is unchanged</span><button id="save" class="save-button" type="button">Save preview</button></footer>
+</main>
+</body></html>

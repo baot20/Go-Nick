@@ -1,0 +1,22 @@
+{
+  "tool": "built-in image_gen",
+  "design": {
+    "age": 13,
+    "nick_height_cm": 155,
+    "nina_height_cm": 153
+  },
+  "portraits": [
+    {
+      "file": "nick-manga-u13-v2",
+      "reference": "/Users/luna/Documents/ChatGPT/壁球游戏复刻/assets/profile/nick-manga.png",
+      "prompt": "Use case: identity-preserve / character age adjustment. Edit the supplied Go!Nick manga character cutout. Keep the same clean Japanese sports anime art, lime short-sleeved shirt, navy shorts, white indoor squash shoes, clear goggles on hair, black hair, full-body composition, strung slim teardrop squash racket held beside him. Make him look ABOUT 13 YEARS OLD, a middle-school junior squash boy whose design height is 155 cm, not an older tall teenager. Change the bodily proportions to around 6 to 6.3 heads tall, a slightly larger youthful head, shorter limbs and torso, narrower shoulders, a soft youthful face, healthy age-appropriate athletic build. Still normal anime proportions, not chibi and not a little child. Most importantly make NICK a sunny, wholesome, kind-hearted, approachable sports boy. Relaxed friendly eyebrows with no aggressive inward slant; bright warm round anime eyes; natural upbeat open smile or cheerful small toothy smile, no sharp teeth, no smug or provocative grin. Hair is fluffy short black hair with soft playful tufts instead of sharp wild spikes. Warm optimistic confidence. Clean cel-shading and youthful sports-manga outlines, no photorealism. Stand with an easy energetic junior-athlete posture. Keep all full body and racket in frame, feet near same baseline; the face may move slightly lower to express the shorter stature, with generous clear margin above hair. Use transparent background, no scene, no text, no measurements or height chart. Preserve three distinct outfit color regions for UI recoloring. No other character.",
+      "source": "/Users/luna/.codex/generated_images/01a22276-d082-7753-a33e-b6fbd7053eb2/exec-0f74ad27-65b5-431e-bd28-b718877efe35.png"
+    },
+    {
+      "file": "nina-manga-u13-v2",
+      "reference": "/Users/luna/Documents/ChatGPT/壁球游戏复刻/assets/profile/nina-manga.png",
+      "prompt": "Use case: identity-preserve / character age adjustment. Edit the supplied Go!Nick female manga squash character cutout. Keep the clean Japanese sports anime art, lime short-sleeved shirt, loose navy athletic shorts, white indoor squash shoes, clear protective goggles on hair, practical black ponytail, full-body composition and slim strung teardrop squash racket held beside her. Make her clearly ABOUT 13 YEARS OLD, a middle-school junior athlete with design height about 153 cm in the 150–160 cm range, instead of a taller older teenager. Around 6 to 6.3 heads tall, slightly larger younger face/head, shorter limbs and compact youthful proportions, narrower shoulders, simple healthy early-teen athletic silhouette in comfortable modest sports kit. Not adult fashion-model proportions, not chibi, not a little child. Friendly sunny smile, curious bright round anime eyes and relaxed brows; approachable warm energetic personality, slightly more gentle than competitive adult heroine. Keep manga exaggeration and crisp 2-3-tone cel shading, no realism. Easy confident junior-athlete stance, entire body and racket visible, feet near same baseline with generous clear space above head, no cropping. Transparent background, no scene, no labels, no measurements, no extra characters. Keep shirt lime, shorts navy and shoes white as distinct UI-recolorable regions.",
+      "source": "/Users/luna/.codex/generated_images/01a22276-d082-7753-a33e-b6fbd7053eb2/exec-01783498-655c-4ebc-87c5-9c10e75e112a.png"
+    }
+  ]
+}

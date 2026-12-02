@@ -1,0 +1,18 @@
+{
+  "tool": "built-in image_gen",
+  "reference": "https://www.tecnifibre.com/en/products/slash-120-control",
+  "edits": [
+    {
+      "file": "nick-grip-u13-v3",
+      "ref": "/Users/luna/Documents/ChatGPT/壁球游戏复刻/assets/profile/nick-manga-u13-v2.png",
+      "prompt": "Use case: precise-object-edit. The supplied image is the EDIT TARGET. Keep this EXACT sunny 13-year-old Chinese anime boy, same face/hair/goggles, 155cm junior proportions, lime shirt, navy shorts, white shoes, limb positions, hand position, canvas size, scale, lighting and cel shading. Change ONLY the held equipment: REMOVE the entire racket HEAD and the entire SHAFT below his right fist (image-left fist). Keep the hand closed around a SHORT BLACK SQUASH RACKET GRIP with a black butt cap, about 10cm long, held at the SAME diagonal angle as the original racket handle. Leave only this black cylindrical wrapped handle naturally passing through the fingers, with the end below the fist clearly visible. There must be NO racket shaft below the short handle, NO stringbed, NO racket hoop, NO detached remnants anywhere. This grip-only cutout will be composited in the game with exchangeable squash racket shafts and heads. Transparent background in all removed areas. Preserve existing transparency and character artwork. No text, no props, no redesign of body or outfit.",
+      "source": "/Users/luna/.codex/generated_images/01a22276-d082-7753-a33e-b6fbd7053eb2/exec-51022036-836c-4a3c-9eb9-0b867ac517f9.png"
+    },
+    {
+      "file": "nina-grip-u13-v3",
+      "ref": "/Users/luna/Documents/ChatGPT/壁球游戏复刻/assets/profile/nina-manga-u13-v2.png",
+      "prompt": "Use case: precise-object-edit. The supplied image is the EDIT TARGET. Keep this EXACT sunny 13-year-old Chinese anime girl, same face/ponytail/goggles, 153cm junior proportions, lime shirt, navy shorts, white shoes, limb positions, hand position, canvas size, scale, lighting and cel shading. Change ONLY the held equipment: REMOVE the entire racket HEAD and the entire SHAFT below her right fist (image-left fist). Keep the hand closed around a SHORT BLACK SQUASH RACKET GRIP with a black butt cap, about 10cm long, held at the SAME diagonal angle as the original racket handle. Leave only this black cylindrical wrapped handle naturally passing through the fingers, with its end below the fist clearly visible. There must be NO racket shaft below the short handle, NO stringbed, NO racket hoop, NO detached remnants anywhere. This grip-only cutout will be composited in the game with exchangeable squash racket shafts and heads. Transparent background in all removed areas. Preserve existing transparency and character artwork. No text, no props, no redesign of body or outfit.",
+      "source": "/Users/luna/.codex/generated_images/01a22276-d082-7753-a33e-b6fbd7053eb2/exec-cfc97143-065d-4675-adfe-a64b5e2d6434.png"
+    }
+  ]
+}

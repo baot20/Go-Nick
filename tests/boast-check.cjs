@@ -33,4 +33,7 @@ for(const y of [.055,.8,2.45])for(const q of [.2,.65,.91,1]) {
 }
 const from={x:1,z:5.4,y:.8},tap=profile(from,0,.95),full=profile(from,1,.95);
 assert.ok(full.first<tap.first*.40 && full.roll<tap.roll*.15);
+// The new short boast must be tighter than the previous 6.5/2.15-depth, 1.45/.16m rollout profiles.
+assert.ok(tap.first<=5.33 && full.first<=1.764);
+assert.ok(tap.roll<=1.088 && full.roll<=.12001);
 console.log(JSON.stringify({boastProfiles:cases,tap,full}));

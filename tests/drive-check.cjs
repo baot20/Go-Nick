@@ -60,10 +60,17 @@ for (const x of [1, 11]) for (const z of [5.4, 12]) {
     api.flight(from, api.playerShot(from,type,power,false,quality)));
   for (const type of ['straight','cross']) {
     const heights = shots(type,.68).map(frontHeight);
-    assert.ok(heights[0]>serviceLine && heights[1]<serviceLine-.20, type + ': ' + heights);
-    assert.ok(heights[2]<1.15 && heights[3]>tin, type + ': ' + heights);
+    if (type === 'straight') {
+      // A charged length is lower than a neutral drive, but is not a tin-skimming kill.
+      assert.ok(heights[0]>3 && heights[3]>=1.5, type + ': ' + heights);
+      assert.ok(heights[3]<heights[0]-.9);
+      assert.ok(frontHeight(shots(type,.25)[3])>=1.6);
+    } else {
+      assert.ok(heights[0]>serviceLine && heights[1]<serviceLine-.20, type + ': ' + heights);
+      assert.ok(heights[2]<1.15 && heights[3]>tin, type + ': ' + heights);
+      assert.ok(frontHeight(shots(type,.25)[3])<serviceLine-.30);
+    }
     assert.ok(heights.every((height,i)=>!i || height<heights[i-1]));
-    assert.ok(frontHeight(shots(type,.25)[3])<serviceLine-.30);
   }
   const banks = shots('boost',.91);
   for (const bank of banks) {

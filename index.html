@@ -1,49 +1,79 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#101827">
-  <title>Go!Nick · 壁球</title>
+  <title>Go!Nick — From First Hit to World Stage</title>
   <link rel="stylesheet" href="game.css">
   <script defer src="court.js"></script>
   <script defer src="sound.js"></script>
   <script defer src="game.js"></script>
+  <script defer src="story.js"></script>
 </head>
 <body>
-  <main class="game">
+  <section id="home" class="home-screen" aria-labelledby="home-title">
+    <canvas id="home-court" width="1200" height="650" aria-hidden="true"></canvas>
+    <div class="home-wash"></div>
+    <div class="home-content">
+      <span class="eyebrow">SQUASH · PLAY YOUR HEART OUT</span>
+      <h1 id="home-title" class="wordmark">Go<span>!</span>Nick<i aria-hidden="true"></i></h1>
+      <p class="home-tagline">From first hit <br>to world stage.</p>
+      <nav class="home-actions" aria-label="Main menu">
+        <button id="start-journey" class="mode-button story-mode" type="button"><span class="mode-icon" aria-hidden="true">✦</span><span><strong>STORY MODE</strong><small id="story-mode-detail">Take Nick from the club to the world stage.</small></span></button>
+        <button id="quick-match" class="mode-button arcade-mode" type="button"><span class="mode-icon" aria-hidden="true">▶</span><span><strong>ARCADE</strong><small>Pick up your racket. Play right now.</small></span></button>
+      </nav>
+      <nav class="home-utilities" aria-label="Player and settings">
+        <button id="player-profile" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3a8 8 0 0 1 16 0v3"/></svg><span>Player Profile</span></button>
+        <button id="home-settings" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="10" cy="18" r="2"/></svg><span>Settings</span></button>
+      </nav>
+      <p id="save-summary" class="save-summary">Nick · 13 · U15 <span>Chapter 01 / The First Hit</span></p>
+    </div>
+    <div class="home-hero"><div class="hero-orbit"></div><img id="nick-portrait" src="assets/profile/nick-manga-u13-v2.png" alt="Nick, an energetic manga-style junior squash player" width="1024" height="1536"><span class="hero-name">NICK <small>SHANGHAI · 13 YEARS · 155 CM</small></span></div>
+    <div class="home-footer"><span>SHANGHAI · HONG KONG · KUALA LUMPUR · PHILADELPHIA · BIRMINGHAM</span><span>YOUR NEXT CHAPTER STARTS ON COURT.</span></div>
+  </section>
+
+  <section id="journey" class="journey-screen" aria-labelledby="journey-title" hidden>
+    <header class="journey-header"><button id="journey-home" class="secondary-action" type="button">Home</button><span class="mini-logo">Go!Nick</span><span id="journey-progress">YOUR JOURNEY</span></header>
+    <div class="journey-intro"><span class="eyebrow">FROM FIRST HIT TO WORLD STAGE</span><h1 id="journey-title">One court. A world of possibility.</h1><p>Meet new rivals, find your rhythm, and take Nick to the world stage.</p></div>
+    <div id="chapter-list" class="chapter-list"></div>
+    <p class="journey-hint">Win a first-to-7 match to unlock the next chapter. Replay any completed stop.</p>
+  </section>
+
+  <main id="match" class="game" hidden>
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true"><i></i></span>
-        <div><h1>Go!Nick</h1><span>壁球</span></div>
+        <div><h1>Go!Nick</h1><span id="match-location">SHOW COURT</span></div>
       </div>
 
-      <div class="score" aria-label="比分" aria-live="polite">
-        <div class="score-side"><span class="score-label">你</span><strong id="user-score">0</strong>
-          <div id="user-stamina" class="stamina-track" role="meter" aria-label="你的体力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="stamina-fill" aria-hidden="true"></span></div>
+      <div class="score" aria-label="Score" aria-live="polite">
+        <div class="score-side"><span class="score-label">Nick</span><strong id="user-score">0</strong>
+          <div id="user-stamina" class="stamina-track" role="meter" aria-label="Nick stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="stamina-fill" aria-hidden="true"></span></div>
         </div>
         <span class="score-divider" aria-hidden="true"></span>
-        <div class="score-side"><strong id="bot-score">0</strong><span class="score-label">电脑</span>
-          <div id="bot-stamina" class="stamina-track" role="meter" aria-label="电脑体力" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="stamina-fill" aria-hidden="true"></span></div>
+        <div class="score-side"><strong id="bot-score">0</strong><span class="score-label" id="opponent-name">Rival</span>
+          <div id="bot-stamina" class="stamina-track" role="meter" aria-label="Opponent stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span class="stamina-fill" aria-hidden="true"></span></div>
         </div>
       </div>
 
       <div class="settings">
-        <button id="sound" class="icon-button" type="button" aria-label="静音" title="静音">
+        <button id="match-home" class="icon-button home-button" type="button" aria-label="Return home" title="Home">⌂</button>
+        <button id="sound" class="icon-button" type="button" aria-label="Mute" title="Mute">
           <span class="sound-icon" aria-hidden="true"></span>
         </button>
-        <button id="pause" class="icon-button" type="button" aria-label="暂停" title="暂停（Esc）">
+        <button id="pause" class="icon-button" type="button" aria-label="Pause" title="Pause (Esc)">
           <span class="pause-icon" aria-hidden="true"></span>
         </button>
       </div>
     </header>
 
-    <section id="arena" class="arena" aria-label="壁球场">
-      <canvas id="court" width="1200" height="650" aria-label="蓝色玻璃壁球场，两侧设有观众席。你操控绿色球员。"></canvas>
+    <section id="arena" class="arena" aria-label="Squash court">
+      <canvas id="court" width="1200" height="650" aria-label="Squash court. You control Nick, the lime-shirted pixel player."></canvas>
       <div id="notice" class="notice" role="status" hidden></div>
       <div id="serve" class="serve-dock">
-        <button type="button" data-serve="drive" title="也可用鼠标左键"><kbd>J</kbd><span>平抽发球</span></button>
-        <button type="button" data-serve="lob" title="也可用鼠标右键"><kbd>K</kbd><span>高球发球</span></button>
+        <button type="button" data-serve="drive" title="Also left mouse button"><kbd>J</kbd><span>Flat serve</span></button>
+        <button type="button" data-serve="lob" title="Also right mouse button"><kbd>K</kbd><span>Lob serve</span></button>
       </div>
 
       <div id="menu" class="menu" role="dialog" aria-modal="true" aria-labelledby="menu-title" hidden>
@@ -51,35 +81,53 @@
           <h2 id="menu-title"></h2>
           <p id="menu-detail" hidden></p>
           <button id="menu-action" type="button"></button>
+          <button id="result-journey" class="text-action" type="button" hidden>Journey map</button>
         </div>
       </div>
     </section>
 
+    <p id="match-objective" class="match-objective"></p>
     <footer class="controls">
       <div class="keyboard">
-        <span class="binding"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> 移动</span>
-        <span class="binding"><kbd>J</kbd> 直线</span>
-        <span class="binding"><kbd>K</kbd> 斜线</span>
-        <span class="binding"><kbd>L</kbd> 前场小球</span>
+        <span class="binding"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> Move</span>
+        <span class="binding"><kbd>J</kbd> Drive</span>
+        <span class="binding"><kbd>K</kbd> Cross</span>
+        <span class="binding"><kbd>L</kbd> Drop</span>
         <span class="binding"><kbd>;</kbd><kbd>:</kbd> BOAST</span>
       </div>
-      <p>按住蓄力，松开击球<span aria-hidden="true"> · </span>先到 7 分获胜</p>
+      <p>Hold to charge · Release to hit<span aria-hidden="true"> · </span>First to 7 wins</p>
     </footer>
 
-    <div class="touch-controls" aria-label="触屏控制">
+    <div class="touch-controls" aria-label="Touch controls">
       <div class="d-pad">
-        <button type="button" class="up" data-direction="up" aria-label="向前移动">↑</button>
-        <button type="button" class="left" data-direction="left" aria-label="向左移动">←</button>
-        <button type="button" class="down" data-direction="down" aria-label="向后移动">↓</button>
-        <button type="button" class="right" data-direction="right" aria-label="向右移动">→</button>
+        <button type="button" class="up" data-direction="up" aria-label="Move forward">↑</button>
+        <button type="button" class="left" data-direction="left" aria-label="Move left">←</button>
+        <button type="button" class="down" data-direction="down" aria-label="Move back">↓</button>
+        <button type="button" class="right" data-direction="right" aria-label="Move right">→</button>
       </div>
       <div id="shot-pad" class="shot-pad">
-        <button type="button" data-shot="straight">直线</button>
-        <button type="button" data-shot="cross">斜线</button>
-        <button type="button" data-shot="drop">小球</button>
+        <button type="button" data-shot="straight">Drive</button>
+        <button type="button" data-shot="cross">Cross</button>
+        <button type="button" data-shot="drop">Drop</button>
         <button type="button" data-shot="boost">BOAST</button>
       </div>
     </div>
   </main>
+  <dialog id="arcade-difficulty" class="difficulty-dialog" aria-labelledby="difficulty-title" aria-describedby="difficulty-description">
+    <button id="close-difficulty" class="difficulty-close" type="button" aria-label="Close difficulty selection">×</button>
+    <div class="eyebrow">ARCADE · FIRST TO 7</div>
+    <h2 id="difficulty-title">CHOOSE YOUR CHALLENGE</h2>
+    <p id="difficulty-description">Pick a level. Step onto the court.</p>
+    <div class="difficulty-options">
+      <button type="button" data-difficulty="easy"><span class="difficulty-level" aria-hidden="true">01</span><strong>EASY</strong><small>Find your rhythm</small><span class="difficulty-arrow" aria-hidden="true">↗</span></button>
+      <button type="button" data-difficulty="normal" class="recommended"><span class="difficulty-level" aria-hidden="true">02</span><span class="difficulty-badge">Recommended</span><strong>NORMAL</strong><small>Ready for a challenge</small><span class="difficulty-arrow" aria-hidden="true">↗</span></button>
+      <button type="button" data-difficulty="hard"><span class="difficulty-level" aria-hidden="true">03</span><strong>HARD</strong><small>Make every shot count</small><span class="difficulty-arrow" aria-hidden="true">↗</span></button>
+    </div>
+  </dialog>
+  <dialog id="info-dialog" class="info-dialog" aria-labelledby="info-title">
+    <div class="eyebrow">Go!Nick</div><h2 id="info-title"></h2><p id="info-description"></p>
+    <div id="settings-content" hidden><button id="settings-sound" class="secondary-action" type="button">Sound: on</button></div>
+    <button id="close-dialog" class="primary-action" type="button">Got it</button>
+  </dialog>
 </body>
 </html>

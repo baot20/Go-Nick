@@ -2,9 +2,9 @@
 
 const WIN_SCORE = 7;
 const STEP = 1 / 120;
-const PLAYER_SPEED = 7.865;
-const BOT_SPEED = 5.20;
-const BOT_RECOVERY_SPEED = 2.85;
+const PLAYER_SPEED = 8.6515;
+const BOT_SPEED = 5.72;
+const BOT_RECOVERY_SPEED = 3.135;
 const BOT_REACH = 0.90;
 const BOT_READ_INTERVAL = 0.20;
 const BOT_REACH_HEIGHT = 2.12;
@@ -12,16 +12,28 @@ const BOUNCE_HEIGHT = 0.055;
 const INPUT_BUFFER = 0.14;
 const VOLLEY_INPUT_BUFFER = 0.21;
 const PLAYER_VOLLEY_HEIGHT = 2.45;
+const PLAYER_FRONT_VOLLEY_HEIGHT = 2.70;
+const FRONT_VOLLEY_INPUT_BUFFER = .28;
 const CHARGE_DELAY = 0.12;
 const FULL_CHARGE = 0.86;
 const LOW_CROSS_POWER = 0.60;
+const RALLY_PACE_GAIN = 1.18;
+const FRONT_VOLLEY_PACE_GAIN = 1.15;
+const FRONT_VOLLEY_DEPTH = 0.40;
+const FULL_POWER_VOLLEY_DEPTH_METRES = .35;
+const LONG_RUN_START = 1.2;
+const LONG_RUN_FULL = 3.2;
+const END_RUN_GAIN = .18;
+const FINAL_STRIDE_GAIN = .35;
+const FINAL_STRIDE_DURATION = .26;
 const STAMINA_MAX = 100;
+const STAMINA_WARNING = STAMINA_MAX / 3;
 const STAMINA_POINT_RECOVERY = 5;
 const MOUSE_SERVES = { 0: "drive", 2: "lob" };
 const SHOT_KEYS = { KeyJ: "straight", KeyK: "cross", KeyL: "drop", Semicolon: "boost" };
 const SERVE_SHOTS = { straight: "drive", cross: "lob" };
-const SHOT_LABELS = { straight: "直线", cross: "斜线", drop: "小球", boost: "BOAST" };
-const SERVE_LABELS = { drive: "平抽", lob: "高球" };
+const SHOT_LABELS = { straight: "Drive", cross: "Cross", drop: "Drop", boost: "BOAST" };
+const SERVE_LABELS = { drive: "Flat serve", lob: "Lob serve" };
 const directions = new Map([
   ["ArrowLeft", "left"], ["KeyA", "left"], ["ArrowRight", "right"], ["KeyD", "right"],
   ["ArrowUp", "up"], ["KeyW", "up"], ["ArrowDown", "down"], ["KeyS", "down"],
@@ -36,16 +48,31 @@ const smooth = (start, end, value) => {
 };
 
 function staminaFactors(actor) {
-  const fatigue = 1 - smooth(10, 40, clamp(actor.stamina ?? STAMINA_MAX, 0, STAMINA_MAX));
-  return { run: 1 - .08 * fatigue, power: 1 - .10 * fatigue };
+  const stamina = clamp(actor.stamina ?? STAMINA_MAX, 0, STAMINA_MAX);
+  const tired = 1-smooth(STAMINA_WARNING, 60, stamina);
+  const exhausted = 1-smooth(10, STAMINA_WARNING, stamina);
+  return { run: 1-.04*tired-.12*exhausted, power: 1-.05*tired-.15*exhausted };
 }
 
 function advanceStamina(stamina, effort, dt) {
-  // Integrate dS/dt = 3 - .018S - 6u^1.6(.5 + .005S) without frame-rate drift.
+  // Halve only natural regeneration; running cost is unchanged.
+  // Integrate dS/dt = .5(3 - .018S) - 6u^1.6(.5 + .005S) without frame-rate drift.
   const load = clamp(effort, 0, 1) ** 1.6;
-  const rate = .018 + .030 * load;
-  const equilibrium = (3 - 3 * load) / rate;
+  const rate = .009 + .030 * load;
+  const equilibrium = (1.5 - 3 * load) / rate;
   return clamp(equilibrium + (stamina - equilibrium) * Math.exp(-rate * dt), 0, STAMINA_MAX);
+}
+
+function lengthShotMinimumMetres(shot) {
+  const { length, rearToShortLine, serviceBox } = Court.dimensions;
+  const serviceBack = length - rearToShortLine + serviceBox;
+  const control = clamp(((shot.quality ?? 1) - .30) / .60, 0, 1);
+  const preparation = clamp(shot.drive?.advantage ?? 0, 0, 1);
+  const heightCarry = .40 * clamp(((shot.wallHeight ?? 1.2) - 1.2) / 2, 0, 1);
+  // Height carries length. Charge compensates for its lower line instead of shortening it.
+  return serviceBack + .50 + .10*control + .45*preparation + (shot.sweet ? .10 : 0) +
+    heightCarry + .40*clamp(shot.flatness ?? 0, 0, 1) +
+    clamp(shot.power ?? 0, 0, 1)*(.35 + .15*control);
 }
 
 function player() {
@@ -53,6 +80,7 @@ function player() {
     x: 0, z: 0, score: 0, face: 1, stride: 0, swing: 0, motion: 0,
     celebrate: 0, contact: null, strikeQuality: 1, stroke: "forehand", strokeSide: 1, driveSetup: null,
     stamina: STAMINA_MAX, runEffort: 0,
+    runDistance: 0, runDirection: null, dashLife: 0, dashUsed: false, lunge: 0,
   };
 }
 
@@ -136,15 +164,23 @@ function retimeFlight(legs, type, pace) {
 function flight(contact, shot, sender, receiver) {
   // An immediate front-wall volley needs space for the outgoing stroke.
   const from = contact.z < 0.04 ? { ...contact, z: 0.04 } : contact;
-  const { type, target, speed, wallHeight, sweet = false, power = 0, quality = 1,
+  const { type, target: requestedTarget, speed, wallHeight, sweet = false, power = 0, quality = 1,
     flatness = 0, dropControl = 1, dropPreparation = 0, boastControl = 0 } = shot;
+  const lengthShot = type === "straight" || type === "cross" || type === "return";
+  const target = lengthShot ? { ...requestedTarget, z: Math.min(Court.depth - .40*Court.depth/Court.dimensions.length,
+    Math.max(requestedTarget.z, lengthShotMinimumMetres(shot)*Court.depth/Court.dimensions.length) +
+      (shot.volleyDepthMetres ?? 0)*Court.depth/Court.dimensions.length) } : requestedTarget;
   const short = type === "drop";
   const lob = type === "lob";
   const bank = type === "boost";
   const lowCross = type === "cross" && power >= LOW_CROSS_POWER && quality >= 0.62;
   const dropBite = power * mix(0.30, 1, dropControl);
   const delicateTouch = dropPreparation * dropControl;
-  const deep = type === "drive" || lob || (type === "cross" && !lowCross && quality >= 0.64);
+  // A sound straight drive continues into the back corner after its first bounce.
+  // Previously only serves and some crosses could reach the back wall at all.
+  const straightLength = type === "straight" && quality >= .55;
+  const crossLength = type === "cross" && quality >= .55;
+  const deep = straightLength || crossLength || type === "drive" || lob;
   const frontX = shot.frontX ?? mix(from.x, target.x, from.z / (from.z + target.z));
   const acrossOut = Math.abs(frontX - from.x);
   const acrossBack = Math.abs(target.x - reflect(frontX, Court.span));
@@ -161,16 +197,17 @@ function flight(contact, shot, sender, receiver) {
     Math.hypot(acrossOut, from.z) * 0.14);
   const wall = appendArc(legs, from, { x: frontX, z: 0, y: wallHeight }, out, outLift, "front");
   const front = legs.at(-1);
-  const returnLift = lob ? 0.37 : short ? mix(0.04, 0.012, dropBite) : bank ? 0.015 : mix(0.10, 0.015, flatness);
+  const returnLift = lob ? 0.37 : short ? mix(0.04, 0.012, dropBite) : bank ? 0.015 :
+    lengthShot ? mix(mix(.10, .015, flatness), .35, smooth(2, 3.2, wallHeight)) : mix(.10, .015, flatness);
   const landing = appendArc(legs, wall, target, back, returnLift, "floor");
   const firstBounce = legs.at(-1);
   const drift = (landing.x - firstBounce.from.x) / (landing.z - firstBounce.from.z);
   // Measure the drop's entire ground run in metres, including sideways travel.
   const dropRun = mix(1.08, 0.38, dropControl) * mix(1, 0.30, dropBite) * mix(1, 0.25, delicateTouch);
-  const bankRun = mix(1.45, .16, boastControl);
+  const bankRun = mix(1.45, .16, boastControl) * .75;
   const touchDepth = (short ? dropRun : bankRun) / Math.hypot(drift * Court.dimensions.width / Court.span,
     Court.dimensions.length / Court.depth);
-  const nextDepth = deep ? Court.depth + (lob ? 1.35 : 1.10) :
+  const nextDepth = deep ? Court.depth + (straightLength ? mix(1.60, 1.15, flatness) : lob ? 1.35 : 1.10) :
     Math.min(Court.depth - 0.40, landing.z + (short || bank ? touchDepth : mix(3.45, 2.30, flatness)));
   const tangentX = landing.x + drift * (nextDepth - landing.z);
   const nextX = shot.secondX ?? (short || bank ? tangentX : deep ? clamp(tangentX, 0.30, Court.span - 0.30) :
@@ -178,11 +215,19 @@ function flight(contact, shot, sender, receiver) {
   // The short bounce keeps its horizontal heading and uses a shallow arc.
   const reboundLift = short ? mix(0.24, 0.10, dropControl) * mix(1, 0.30, dropBite) *
     mix(1, 0.15, delicateTouch) :
-    lowCross ? mix(0.46, 0.16, flatness) : bank ? mix(0.22, 0.025, boastControl) : mix(0.83, 0.19, flatness);
+    straightLength ? mix(.83, .40, flatness) : lowCross ? mix(0.46, 0.16, flatness) :
+    bank ? mix(0.22, 0.025, boastControl) * .85 : mix(0.83, 0.19, flatness);
   appendArc(legs, landing, { x: nextX, z: nextDepth, y: BOUNCE_HEIGHT }, skip, reboundLift, "floor");
   retimeFlight(legs, type, speed);
+  // Scale actual flight times after collision losses, preserving the entire planned trajectory.
+  const paceGain = (type === "drive" || lob ? 1 : RALLY_PACE_GAIN) * (shot.volleyPaceGain ?? 1);
+  for (const leg of legs) {
+    leg.duration /= paceGain;
+    leg.endTime /= paceGain;
+  }
   return {
     sender, receiver, sweet, power, quality, flatness, type, legs, dropPreparation, boastControl, drive: shot.drive ?? null,
+    volleyDepthMetres: lengthShot ? (shot.volleyDepthMetres ?? 0) : 0,
     frontTime: front.endTime, firstBounce, time: 0, position: from, trail: [from],
     leg: 0, frontHit: false, floorBounces: 0, endTime: legs.at(-1).endTime,
   };
@@ -226,7 +271,7 @@ function playerShot(from, type, power, sweet, quality = 1, actor = null) {
   const far = (gap) => nearerLeft ? Court.span - gap : gap;
   const control = clamp((quality - 0.30) / 0.60, 0, 1);
   const drive = type === "straight" || type === "cross";
-  // Charge sets the drive trajectory. A weaker contact keeps more clearance above the tin.
+  // Charge lowers the trajectory, but a straight length remains a length, not a low kill.
   const flatness = drive ? 1 - (1 - power) ** 2.3 : power * clamp((quality - 0.48) / 0.42, 0, 1);
   const tin = Court.dimensions.tin;
   const target = {
@@ -247,7 +292,7 @@ function playerShot(from, type, power, sweet, quality = 1, actor = null) {
       shot.secondX = near(gap + (1 - advantage) * .35);
       shot.speed += power * (0.52 + 0.68 * power);
       shot.speed *= mix(.94, 1.10, advantage);
-      shot.wallHeight = mix(2.28 + 0.65 * (1 - control), tin + 0.35 + 0.48 * (1 - control), flatness) -
+      shot.wallHeight = mix(3.10 + 0.35 * (1 - control), 1.62 + 0.40 * (1 - control), flatness) -
         advantage * (.08 + .04 * power);
       shot.drive = setup;
       break;
@@ -257,7 +302,7 @@ function playerShot(from, type, power, sweet, quality = 1, actor = null) {
       target.x = far(low ? 0.86 : -1.25);
       target.z = low ? mix(10.5, 9.6, flatness) : mix(8.4, mix(11.5, 11.1, power), control);
       if (low) shot.secondX = far(-0.80);
-      shot.wallHeight = mix(2.38 + 0.55 * (1 - control), tin + 0.32 + 0.48 * (1 - control), flatness);
+      shot.wallHeight = mix(3.05 + 0.35 * (1 - control), tin + 0.32 + 0.48 * (1 - control), flatness);
       shot.speed += power * (0.52 + 0.19 * power);
       break;
     }
@@ -281,7 +326,7 @@ function playerShot(from, type, power, sweet, quality = 1, actor = null) {
       shot.boastControl = touch;
       shot.frontX = near(-mix(4.65, 4.10, power));
       target.x = far(from.z <= 7.2 ? -mix(1.05, .22, touch) : 2.05);
-      target.z = mix(mix(6.5, 4.65, power), 2.15, touch);
+      target.z = mix(mix(6.5, 4.65, power), 2.15, touch) * .82;
       // A tap is already an attacking boast. Power adds pace and trims the tin clearance.
       shot.wallHeight = tin + mix(0.14, 0.075, power) + 0.45 * (1 - control);
       shot.speed += 0.12 + power * (0.72 + 0.37 * power);
@@ -313,13 +358,32 @@ function receivingPosition(point) {
   };
 }
 
+function botReceivingTactic(ball, huntShort = false) {
+  const serve = ball.type === "drive" || ball.type === "lob";
+  if (serve) return { mode: "serve-return", earliest: ball.legs.find(l => l.surface === "back")?.endTime ?? ball.firstBounce.endTime };
+  const length = ["straight", "cross", "return"].includes(ball.type);
+  const depthMetres = ball.firstBounce.to.z * Court.dimensions.length / Court.depth;
+  const gapMetres = Math.min(ball.firstBounce.to.x, Court.span-ball.firstBounce.to.x) * Court.dimensions.width / Court.span;
+  const height = ball.legs.find(l => l.surface === "front")?.to.y ?? 0;
+  // The default opponent is a patient length player. Let a sound length pass,
+  // turn, prepare beside the ball and play it in the back court.
+  const soundLength = length && ball.quality >= .55 && depthMetres >= 7.59 &&
+    (gapMetres <= .80 || height >= 2 || depthMetres >= 8.4);
+  if (huntShort && (ball.type === "drop" || ball.type === "boost")) return { mode: "short-ball", earliest: ball.frontTime };
+  return soundLength ? { mode: "back-court", earliest: ball.firstBounce.endTime + .025 } :
+    { mode: length ? "loose-ball" : "short-ball", earliest: Math.max(ball.frontTime, ball.firstBounce.endTime-.27) };
+}
+
 function interceptionTarget(ball, bot, earliest) {
-  const runningSpeed = BOT_SPEED * staminaFactors(bot).run;
+  const runningSpeed = BOT_SPEED * staminaFactors(bot).run * (bot.pace ?? 1);
   const last = ball.endTime - STEP;
   const first = Math.min(last, Math.max(ball.time, earliest));
   const intervals = Math.max(1, Math.ceil((last - first) / 0.05));
   let closest = receivingPosition(ball.firstBounce.to);
   let smallestShortfall = Infinity;
+  let safest = null;
+  let smallestCost = Infinity;
+  const length = ["straight", "cross", "return"].includes(ball.type);
   for (let i = 0; i <= intervals; i += 1) {
     const time = mix(first, last, i / intervals);
     const point = sample(ball, time);
@@ -329,13 +393,21 @@ function interceptionTarget(ball, bot, earliest) {
     const comfortableReach = .20;
     const travel = gap > comfortableReach ? distance(bot, stance) * (1 - comfortableReach / gap) : 0;
     const shortfall = travel - runningSpeed * Math.max(0, time - ball.time);
-    if (shortfall <= 0) return stance;
+    if (shortfall <= 0) {
+      const volley = time < ball.firstBounce.endTime;
+      const forwardRun = Math.max(0, bot.z - stance.z) * Court.dimensions.length / Court.depth;
+      // Evaluate the whole receiving window; the first reachable volley is not always worth chasing.
+      const cost = gap + (volley ? .45 + .80*smooth(1.25, BOT_REACH_HEIGHT, point.y) +
+        (length ? 1.15 : .25)*forwardRun : 0) +
+        .50*(1-smooth(.08, .30, ball.endTime-time)) + .12*(time-ball.time);
+      if (cost < smallestCost) { safest = stance; smallestCost = cost; }
+    }
     if (shortfall < smallestShortfall) {
       closest = stance;
       smallestShortfall = shortfall;
     }
   }
-  return closest;
+  return safest ?? closest;
 }
 
 class SquashGame {
@@ -370,7 +442,7 @@ class SquashGame {
 
   bindInput() {
     document.addEventListener("keydown", (event) => {
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (this.suspended || event.altKey || event.ctrlKey || event.metaKey) return;
       const direction = directions.get(event.code);
       const shot = SHOT_KEYS[event.code] ?? ([";", ":", "；", "："].includes(event.key) ? "boost" : null);
       if (direction) {
@@ -388,8 +460,12 @@ class SquashGame {
         event.preventDefault();
         this.togglePause();
       } else if (event.code === "Tab" && !this.ui.menu.hidden) {
-        event.preventDefault();
-        this.ui["menu-action"].focus();
+        const buttons = [...this.ui.menu.querySelectorAll("button:not([hidden])")];
+        if (buttons.length) {
+          event.preventDefault();
+          const index = buttons.indexOf(document.activeElement);
+          buttons[(index + (event.shiftKey ? buttons.length - 1 : 1)) % buttons.length].focus();
+        }
       }
     });
     document.addEventListener("keyup", (event) => {
@@ -415,7 +491,7 @@ class SquashGame {
       const muted = this.sound.toggle();
       this.sound.start();
       this.ui.sound.classList.toggle("muted", muted);
-      const label = muted ? "开启声音" : "静音";
+      const label = muted ? "Unmute" : "Mute";
       this.ui.sound.setAttribute("aria-label", label);
       this.ui.sound.title = label;
       this.ui.sound.blur();
@@ -438,7 +514,7 @@ class SquashGame {
     arena.addEventListener("contextmenu", (event) => event.preventDefault());
     arena.addEventListener("mousedown", (event) => {
       const serve = MOUSE_SERVES[event.button];
-      if (!serve || this.paused || this.phase !== "serve" || this.server !== this.user ||
+      if (!serve || this.suspended || this.paused || this.phase !== "serve" || this.server !== this.user ||
           (event.button === 0 && event.target.closest("button"))) return;
       event.preventDefault();
       if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
@@ -478,9 +554,19 @@ class SquashGame {
     this.movement.clear();
     this.shotPress = null;
     this.queuedShot = null;
+    for (const actor of [this.user, this.bot]) {
+      actor.runDistance = 0; actor.runDirection = null; actor.dashLife = 0;
+      actor.dashUsed = false; actor.lunge = 0;
+    }
   }
 
   reset() {
+    this.paused = false;
+    this.clearInput();
+    this.ui.pause.classList?.remove("paused");
+    this.ui.pause.setAttribute("aria-label", "Pause");
+    this.ui.pause.title = "Pause (Esc)";
+    this.ui.notice.hidden = true;
     this.user.stamina = STAMINA_MAX;
     this.bot.stamina = STAMINA_MAX;
     this.user.score = 0;
@@ -506,19 +592,24 @@ class SquashGame {
     this.queuedShot = null;
     this.serveAt = this.elapsed + 0.92;
     const places = this.servePlaces(server);
-    this.setActor(this.user, places[0], 10.4, 1);
-    this.setActor(this.bot, places[1], 10.4, -1);
+    this.setActor(this.user, places[0], 10.4, places[0] < Court.span/2 ? 1 : -1);
+    this.setActor(this.bot, places[1], 10.4, places[1] < Court.span/2 ? 1 : -1);
     this.syncShotControls();
-    if (server === this.bot) this.showNotice("电脑发球", 0.84);
+    if (server === this.bot) this.showNotice("Opponent serving", 0.84);
   }
 
   servePlaces(server) {
-    return server === this.user ? [2.45, 8.6] : [3.65, 9.6];
+    // Go!Nick's simplified service convention: even score right, odd score left.
+    // WSF allows a choice after a hand-out; parity is a game-specific simplification.
+    const right = server.score % 2 === 0;
+    const serving = right ? Court.span-2.45 : 2.45;
+    const receiving = right ? Court.span-8.6 : 8.6;
+    return server === this.user ? [serving, receiving] : [receiving, serving];
   }
 
   setActor(actor, x, z, face) {
     Object.assign(actor, { x, z, face, stride: 0, motion: 0, swing: 0, celebrate: 0, contact: null,
-      strikeQuality: 1, stroke: "forehand", strokeSide: 1, driveSetup: null, runEffort: 0 });
+      strikeQuality: 1, stroke: "forehand", strokeSide: 1, driveSetup: null, runEffort: 0, runDistance: 0, runDirection: null, dashLife: 0, dashUsed: false, lunge: 0 });
   }
 
   syncScore() {
@@ -529,8 +620,9 @@ class SquashGame {
   syncStamina() {
     for (const [key, actor] of [["user", this.user], ["bot", this.bot]]) {
       const value = Math.round(actor.stamina);
-      const low = actor.stamina < 40;
-      const state = value + ":" + low;
+      const low = actor.stamina < 60;
+      const warning = actor.stamina <= STAMINA_WARNING;
+      const state = actor.stamina.toFixed(1) + ":" + low + ":" + warning;
       if (this.staminaUI[key] === state) continue;
       this.staminaUI[key] = state;
       const meter = this.ui[key + "-stamina"];
@@ -538,10 +630,11 @@ class SquashGame {
       const factors = staminaFactors(actor);
       meter.setAttribute("style", "--stamina:" + actor.stamina.toFixed(1) + "%");
       meter.setAttribute("aria-valuenow", String(value));
-      meter.setAttribute("aria-valuetext", value + "点体力，跑速" + Math.round(factors.run * 100) +
-        "%，击球力量" + Math.round(factors.power * 100) + "%");
+      meter.setAttribute("aria-valuetext", value + " stamina, movement " + Math.round(factors.run * 100) +
+        "%, shot power " + Math.round(factors.power * 100) + "%" + (warning ? ", low stamina" : ""));
       meter.dataset.low = String(low);
-      meter.title = (key === "user" ? "你的" : "电脑的") + "体力 " + value + "/100";
+      meter.dataset.warning = String(warning);
+      meter.title = (key === "user" ? "Nick — " : "Opponent — ") + "stamina " + value + "/100";
     }
   }
 
@@ -571,16 +664,16 @@ class SquashGame {
   }
 
   togglePause() {
-    if (this.phase === "finished") return;
+    if (this.suspended || this.phase === "finished") return;
     this.paused = !this.paused;
     this.clearInput();
     this.ui.pause.classList.toggle("paused", this.paused);
-    const label = this.paused ? "继续" : "暂停";
+    const label = this.paused ? "Resume" : "Pause";
     this.ui.pause.setAttribute("aria-label", label);
-    this.ui.pause.title = label + "（Esc）";
+    this.ui.pause.title = label + " (Esc)";
     this.syncShotControls();
     if (this.paused) {
-      this.showMenu("已暂停", "继续");
+      this.showMenu("Paused", "Resume");
     } else {
       this.ui.menu.hidden = true;
       this.ui["menu-action"].blur();
@@ -601,18 +694,19 @@ class SquashGame {
     if (this.paused) {
       this.togglePause();
     } else if (this.phase === "finished") {
+      if (this.onMenuAction?.()) return;
       this.reset();
     }
   }
 
   serveUser(type) {
-    if (this.paused || this.phase !== "serve" || this.server !== this.user) return;
+    if (this.suspended || this.paused || this.phase !== "serve" || this.server !== this.user) return;
     this.sound.start();
     this.serve(type);
   }
 
   pressShot(type, source) {
-    if (this.paused || this.shotPress) return;
+    if (this.suspended || this.paused || this.shotPress) return;
     if (this.phase === "serve" && SERVE_SHOTS[type]) {
       this.serveUser(SERVE_SHOTS[type]);
     } else if (this.phase === "rally") {
@@ -637,7 +731,9 @@ class SquashGame {
       this.hitUser(type, power);
     } else {
       const untilBounce = this.ball.firstBounce.endTime - this.ball.time;
-      const buffer = Math.max(INPUT_BUFFER, Math.min(VOLLEY_INPUT_BUFFER, untilBounce));
+      const front = this.ball.floorBounces === 0 ? 1-smooth(.40,.50,this.user.z/Court.depth) : 0;
+      const volleyBuffer = mix(VOLLEY_INPUT_BUFFER, FRONT_VOLLEY_INPUT_BUFFER, front);
+      const buffer = Math.max(INPUT_BUFFER, Math.min(volleyBuffer, untilBounce));
       this.queuedShot = { type, power, until: this.elapsed + buffer };
     }
   }
@@ -646,8 +742,11 @@ class SquashGame {
     this.sweetChain = 0;
     const human = this.server === this.user;
     const lob = type === "lob";
-    const point = { x: human ? 2.95 : 9.1, z: 10.4, y: 0.77 };
-    const target = { x: human ? Court.span + 1.15 : -1.32, z: lob ? 12.25 : 11.20, y: BOUNCE_HEIGHT };
+    const servingX = this.servePlaces(this.server)[human ? 0 : 1];
+    const fromRight = servingX > Court.span/2;
+    const point = { x: servingX+(fromRight ? -.50 : .50), z: 10.4, y: 0.77 };
+    const sideRun = human ? 1.15 : 1.32;
+    const target = { x: fromRight ? -sideRun : Court.span+sideRun, z: lob ? 12.25 : 11.20, y: BOUNCE_HEIGHT };
     this.phase = "rally";
     this.ui.notice.hidden = true;
     this.syncShotControls();
@@ -659,7 +758,12 @@ class SquashGame {
   sendBall(actor, from, shot) {
     const { sweet, power = 0 } = shot;
     const receiver = actor === this.user ? this.bot : this.user;
-    this.ball = flight(from, { ...shot, speed: shot.speed * staminaFactors(actor).power }, actor, receiver);
+    const frontVolley = this.ball?.receiver === actor && this.ball.frontHit &&
+      this.ball.floorBounces === 0 && from.z <= Court.depth * FRONT_VOLLEY_DEPTH &&
+      shot.type !== "drive" && shot.type !== "lob";
+    this.ball = flight(from, { ...shot, speed: shot.speed * staminaFactors(actor).power,
+      volleyPaceGain: frontVolley ? FRONT_VOLLEY_PACE_GAIN : 1,
+      volleyDepthMetres: frontVolley && power >= .99 ? FULL_POWER_VOLLEY_DEPTH_METRES : 0 }, actor, receiver);
     this.botPlan = null;
     this.queuedShot = null;
     const firstLeg = this.ball.legs[0];
@@ -684,14 +788,23 @@ class SquashGame {
 
   hitRadius(actor) {
     if (actor === this.bot) return BOT_REACH;
-    return this.ball?.floorBounces === 0 ? Court.playerVolleyReach : Court.playerReach;
+    if (this.ball?.floorBounces !== 0) return Court.playerReach;
+    const height = this.playerVolleyHeight();
+    const overhead = height > PLAYER_VOLLEY_HEIGHT+.0001 ?
+      smooth(PLAYER_VOLLEY_HEIGHT,height,this.ball.position.y) : 0;
+    return mix(Court.playerVolleyReach,.80,overhead);
+  }
+
+  playerVolleyHeight() {
+    return mix(PLAYER_VOLLEY_HEIGHT,PLAYER_FRONT_VOLLEY_HEIGHT,
+      1-smooth(.40,.50,this.user.z/Court.depth));
   }
 
   reachable(actor = this.user) {
     const ball = this.ball;
     if (this.phase !== "rally" || !ball || ball.receiver !== actor || !ball.frontHit) return false;
     const human = actor === this.user;
-    const height = human ? (ball.floorBounces === 0 ? PLAYER_VOLLEY_HEIGHT : 2.14) : BOT_REACH_HEIGHT;
+    const height = human ? (ball.floorBounces === 0 ? this.playerVolleyHeight() : 2.14) : BOT_REACH_HEIGHT;
     return ball.position.y <= height && Court.groundDistance(actor, ball.position) <= this.hitRadius(actor);
   }
 
@@ -707,28 +820,28 @@ class SquashGame {
 
   hitBot() {
     this.humanReceives += 1;
-    const quality = contactQuality(this.bot, this.ball, BOT_REACH);
+    const contact = contactQuality(this.bot, this.ball, BOT_REACH);
+    const quality = clamp(contact + (this.botTuning?.control ?? 0)*smooth(.55,.85,contact), .20, 1);
     const setup = driveSetup(this.bot, this.ball.position, quality);
-    // Good wall-side contact sustains the length exchange. A loose ball opens the court.
-    if (setup.wallDistance < 1.80 && setup.alignment >= .48 && quality >= .62) {
-      const power = .22 + .28 * clamp((quality - .62) / .38, 0, 1);
-      this.sendBall(this.bot, this.ball.position,
-        playerShot(this.ball.position, "straight", power, false, quality, this.bot));
-      return;
-    }
     const control = clamp((quality - 0.30) / 0.60, 0, 1);
-    const lane = this.user.x > 6 ? -1 : 1;
-    const shift = this.humanReceives === 1 ? 1.4 : 2.7 + Math.min(this.humanReceives * 0.18, 1.45);
-    const target = {
-      x: mix(6, clamp(this.user.x + lane * shift, 2.3, 9.7), control),
-      z: mix(6.0, this.humanReceives < 3 ? 8.9 : (this.humanReceives % 3 === 0 ? 11.4 : 8.7), control),
-      y: BOUNCE_HEIGHT,
-    };
-    this.sendBall(this.bot, this.ball.position, {
-      type: "return", target, quality,
-      speed: (this.humanReceives === 1 ? 0.90 : 1.04) * mix(0.74, 1, control),
-      wallHeight: mix(3.10, 2.47, control),
-    });
+    const balanced = quality >= (this.botTuning?.attack ?? .80) && this.bot.motion < .55;
+    const frontCourt = this.ball.position.z < Court.depth*.35;
+    const opponentDeep = this.user.z > Court.depth*.63;
+    const opponentCrowdsLane = Math.abs(this.user.x-this.bot.x) < 1.8 && this.user.z < this.bot.z-1.5;
+    let type = "straight";
+    // Establish length first. Change direction only when the opponent leaves space.
+    if (balanced && frontCourt && opponentDeep && this.ball.type !== "straight") type = "drop";
+    else if (balanced && opponentCrowdsLane && setup.wallDistance > .60 && this.ball.quality < .70) type = "cross";
+    const wallPrepared = setup.wallDistance < 1.80 && setup.alignment >= .48 && quality >= .62;
+    const power = clamp((type === "drop" ? .40 : wallPrepared ? .22+.28*clamp((quality-.62)/.38,0,1) : .10+.20*control) +
+      (this.botTuning?.power ?? 0)*smooth(.55,.85,contact), 0, 1);
+    const shot = playerShot(this.ball.position, type, power, false, quality, this.bot);
+    if (type === "straight" && quality < .62) {
+      // Under pressure, lift a defensive length to earn recovery time instead of redirecting at random.
+      shot.wallHeight = Math.max(3.05, shot.wallHeight);
+      shot.speed *= .90;
+    }
+    this.sendBall(this.bot, this.ball.position, shot);
   }
 
   impact(kind, position, toward, power = 0) {
@@ -747,15 +860,55 @@ class SquashGame {
     return Number(high) - Number(low);
   }
 
-  move(actor, vx, vz, dt) {
-    const nx = clamp(actor.x + vx * dt, 0.60, Court.span - 0.60);
-    const nz = clamp(actor.z + vz * dt, 1.3, Court.depth - 0.55);
-    const travel = Math.hypot(nx - actor.x, nz - actor.z);
-    const availableSpeed = (actor === this.user ? PLAYER_SPEED : BOT_SPEED) * staminaFactors(actor).run;
-    actor.runEffort = clamp(travel / (dt * availableSpeed), 0, 1);
-    actor.motion = mix(actor.motion, Math.min(1, travel / (dt * 5)), Math.min(1, dt * 14));
-    actor.stride += travel * 2.8;
-    if (Math.abs(nx - actor.x) > 0.018 && actor.swing <= 0) actor.face = Math.sign(nx - actor.x);
+  move(actor, vx, vz, dt, maxTravel = Infinity) {
+    const requested = Math.hypot(vx, vz);
+    const direction = requested > .01 ? { x: vx/requested, z: vz/requested } : null;
+    const continuing = direction && actor.runDirection &&
+      direction.x*actor.runDirection.x + direction.z*actor.runDirection.z >= .80;
+    if (!continuing) {
+      actor.runDistance = 0;
+      actor.dashLife = 0;
+      actor.dashUsed = false;
+    }
+    actor.runDirection = direction;
+    actor.dashLife = Math.max(0, actor.dashLife-dt);
+    const charging = actor === this.user && Boolean(this.shotPress);
+    const depth = actor.z/Court.depth;
+    const endApproach = !direction ? 0 : direction.z < -.55 ? 1-smooth(.20,.42,depth) :
+      direction.z > .55 ? smooth(.58,.80,depth) : 0;
+    const longRun = smooth(LONG_RUN_START,LONG_RUN_FULL,actor.runDistance);
+    let gain = charging ? 1 : 1 + END_RUN_GAIN*longRun*endApproach;
+    const ball = this.ball;
+    if (!charging && direction && !actor.dashUsed && actor.runDistance >= 1.8 && endApproach > .35 &&
+        ball?.receiver === actor && ball.frontHit && ball.floorBounces < 2) {
+      const gap = Court.groundDistance(actor,ball.position);
+      const dx = ball.position.x-actor.x, dz = ball.position.z-actor.z;
+      const toward = (dx*direction.x+dz*direction.z)/(Math.hypot(dx,dz)||1);
+      if (gap > .65 && gap < 2.4 && toward > .80) {
+        actor.dashLife = FINAL_STRIDE_DURATION;
+        actor.dashUsed = true;
+      }
+    }
+    if (charging) actor.dashLife = 0;
+    actor.lunge = actor.dashLife > 0 ? Math.sin(Math.PI*(1-actor.dashLife/FINAL_STRIDE_DURATION)) : 0;
+    gain = Math.max(gain,1+FINAL_STRIDE_GAIN*actor.lunge);
+    gain = Math.min(gain,maxTravel/(requested*dt || 1));
+    const nx = clamp(actor.x + vx*gain*dt, .60, Court.span-.60);
+    const nz = clamp(actor.z + vz*gain*dt, 1.3, Court.depth-.55);
+    const travel = Math.hypot(nx-actor.x,nz-actor.z);
+    actor.runDistance += Court.groundDistance(actor,{x:nx,z:nz});
+    if (travel < .00001) {
+      actor.runDistance = 0;
+      actor.dashLife = 0;
+      actor.lunge = 0;
+      actor.dashUsed = false;
+    }
+    // Accelerated travel remains full running effort. Fatigue and charge slowdown still apply first.
+    const availableSpeed = (actor === this.user ? PLAYER_SPEED : BOT_SPEED)*staminaFactors(actor).run;
+    actor.runEffort = clamp(travel/(dt*availableSpeed),0,1);
+    actor.motion = mix(actor.motion,Math.min(1,travel/(dt*5)),Math.min(1,dt*14));
+    actor.stride += travel*2.8;
+    if (Math.abs(nx-actor.x) > .018 && actor.swing <= 0) actor.face = Math.sign(nx-actor.x);
     actor.x = nx;
     actor.z = nz;
   }
@@ -771,32 +924,43 @@ class SquashGame {
   moveBot(dt) {
     const ball = this.ball;
     const receiving = ball.receiver === this.bot;
+    const shortBall = ball.type === "drop" || ball.type === "boost";
+    const shortRead = shortBall ? (this.botTuning?.shortRead ?? 1) : 1;
+    const shortPace = shortBall && receiving ? (this.botTuning?.shortPace ?? 1) : 1;
     // Consecutive good shots leave the bot less time to regain its balance.
-    const reaction = ball.sweet ? 0.33 + Math.min(0.12, (this.sweetChain - 1) * 0.03) : 0.25;
-    const dropRead = ball.type === "drop" ? 0.04 : 0;
+    const reaction = ((this.botTuning?.reaction ?? 0) + (this.botTuning?.reactionScale ?? 1)*
+      (ball.sweet ? 0.33 + Math.min(0.12, (this.sweetChain - 1) * 0.03) : 0.25))*shortRead;
+    const dropRead = ball.type === "drop" ? 0.04*shortRead : 0;
     // Read the boast's change of direction at the side wall, with a cap for long approaches.
     const bankRead = ball.type === "boost" && ball.legs[0].surface === "side" ?
-      Math.min(0.26, ball.legs[0].endTime + 0.07) : 0;
+      Math.min(0.26, ball.legs[0].endTime + 0.07)*shortRead : 0;
     if (receiving && ball.time < Math.max(reaction + dropRead, bankRead)) {
       this.move(this.bot, 0, 0, dt);
       return;
     }
-    const serve = ball.type === "drive" || ball.type === "lob";
-    const earliest = serve ? ball.legs.find((leg) => leg.surface === "back").endTime :
-      Math.max(ball.frontTime, ball.firstBounce.endTime - 0.27);
+    let earliest = Infinity;
     let target = { x: 6.1, z: 8.5 };
+    // Cover the front when the visible opponent advances there; never inspect their shot input.
+    if (!receiving && this.botTuning?.frontCover && this.user.z < Court.depth*.40) {
+      const threat = 1-smooth(.35, .55, this.user.z/Court.depth);
+      target = { x: mix(6.1, this.user.x, .25*threat), z: 8.5-this.botTuning.frontCover*threat };
+    }
     if (receiving) {
-      if (!this.botPlan || this.botPlan.ball !== ball || this.elapsed >= this.botPlan.until) {
-        this.botPlan = { ball, until: this.elapsed + BOT_READ_INTERVAL,
-          target: interceptionTarget(ball, this.bot, earliest) };
+      if (!this.botPlan || this.botPlan.ball !== ball) {
+        this.botPlan = { ball, tactic: botReceivingTactic(ball, (this.botTuning?.shortPace ?? 1) > 1), until: -Infinity };
+      }
+      earliest = this.botPlan.tactic.earliest;
+      if (this.elapsed >= this.botPlan.until) {
+        this.botPlan.until = this.elapsed + (this.botTuning?.readInterval ?? BOT_READ_INTERVAL);
+        this.botPlan.target = interceptionTarget(ball, { ...this.bot, pace: (this.botTuning?.pace ?? 1)*shortPace }, earliest);
       }
       target = this.botPlan.target;
     }
     const gap = distance(this.bot, target);
-    const speed = Math.min((receiving ? BOT_SPEED : BOT_RECOVERY_SPEED) *
+    const speed = Math.min((receiving ? BOT_SPEED*shortPace : BOT_RECOVERY_SPEED*(this.botTuning?.recovery ?? 1)) * (this.botTuning?.pace ?? 1) *
       staminaFactors(this.bot).run, gap / dt);
     if (gap > 0.025) {
-      this.move(this.bot, (target.x - this.bot.x) * speed / gap, (target.z - this.bot.z) * speed / gap, dt);
+      this.move(this.bot, (target.x - this.bot.x) * speed / gap, (target.z - this.bot.z) * speed / gap, dt, gap);
     } else {
       this.move(this.bot, 0, 0, dt);
     }
@@ -804,8 +968,11 @@ class SquashGame {
       const quality = contactQuality(this.bot, ball, BOT_REACH);
       const setup = driveSetup(this.bot, ball.position, quality);
       const prepared = setup.wallDistance > 1.80 || setup.alignment >= .48;
-      if ((quality >= .72 && prepared) || ball.time > ball.firstBounce.endTime + .06 ||
-          ball.endTime - ball.time < .20) {
+      const lengthVolley = ball.floorBounces === 0 && ["straight", "cross", "return"].includes(ball.type);
+      const balancedVolley = !lengthVolley || (quality >= .82 && prepared && this.bot.motion < .80 &&
+        ball.position.y <= 1.75 && Court.groundDistance(this.bot, ball.position) <= .60);
+      if (balancedVolley && ((quality >= .72 && prepared) || ball.time > ball.firstBounce.endTime + .06 ||
+          ball.endTime - ball.time < .20)) {
         this.hitBot();
       }
     }
@@ -863,14 +1030,16 @@ class SquashGame {
     this.pointPositions = [this.user, this.bot].map(({ x, z }) => ({ x, z }));
     const duration = human && finalPoint ? 0.93 : 0.72;
     this.pointEffect = { human, finalPoint, position: { x: winner.x, z: winner.z }, duration, life: duration };
-    this.user.motion = 0;
-    this.bot.motion = 0;
+    for (const actor of [this.user,this.bot]) {
+      actor.motion = 0; actor.runDistance = 0; actor.runDirection = null;
+      actor.dashLife = 0; actor.dashUsed = false; actor.lunge = 0;
+    }
     this.user.swing = 0;
     this.bot.swing = 0;
     winner.celebrate = 0.72;
     this.ball = null;
     if (!human) {
-      this.showNotice("球落地两次", 0.80);
+      this.showNotice("Two bounces", 0.80);
       this.sound.play("lost-point");
     } else {
       this.sound.play("point");
@@ -878,7 +1047,7 @@ class SquashGame {
   }
 
   update(dt) {
-    if (this.paused || this.phase === "finished" || document.hidden) return;
+    if (this.suspended || this.paused || this.phase === "finished" || document.hidden) return;
     this.elapsed += dt;
     for (const actor of [this.user, this.bot]) {
       actor.runEffort = 0;
@@ -934,14 +1103,15 @@ class SquashGame {
       const human = this.server === this.user;
       if (human) this.sound.play("win");
       this.ui.menu.dataset.winner = human ? "player" : "computer";
-      this.showMenu(human ? "你赢了！" : "这局电脑赢了", "再来一局", `${this.user.score} : ${this.bot.score}`);
+      this.showMenu(human ? "You win!" : "Match lost", "Play again", `${this.user.score} : ${this.bot.score}`);
+      this.onMatchEnd?.(human);
     }
   }
 
   frame = (now) => {
     const dt = Math.min(0.05, (now - (this.lastFrame || now)) / 1000);
     this.lastFrame = now;
-    if (!this.paused && this.phase !== "finished" && !document.hidden) {
+    if (!this.suspended && !this.paused && this.phase !== "finished" && !document.hidden) {
       this.remainder += dt;
       while (this.remainder >= STEP) {
         this.update(STEP);

@@ -8,6 +8,7 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.add_init_script('let callback,time=100;window.requestAnimationFrame=f=>{callback=f;return 1};window.tick=(n=1)=>{for(let i=0;i<n;i++)callback(time+=1000/60)};')
     page.goto((ROOT/'index.html').as_uri(),wait_until='networkidle')
+    page.locator("#quick-match").click();page.locator('[data-difficulty="easy"]').click()
     page.evaluate('''tick(2);
       window.fixture=(side=-1,posture='good')=>{
         game.reset();game.serve();const from={x:side<0?.55:11.45,z:8.5,y:.8};
@@ -16,7 +17,7 @@ with sync_playwright() as p:
         Object.assign(game.user,{x:from.x-side*(posture==='cramped'?.03:.55)*12/6.4,z:from.z+(posture==='late'?-.75:.16)*16/9.75,motion:0,swing:0});
       };
       window.inspect=()=>({type:game.ball.type,wing:game.user.stroke,power:game.ball.power,quality:game.ball.quality,
-        setup:game.ball.drive,speed:Math.hypot(...legVelocity(game.ball.legs[0])),gap:Math.min(game.ball.firstBounce.to.x,12-game.ball.firstBounce.to.x)*6.4/12});void 0;''')
+        depthMetres:game.ball.firstBounce.to.z*9.75/16,setup:game.ball.drive,speed:Math.hypot(...legVelocity(game.ball.legs[0])),gap:Math.min(game.ball.firstBounce.to.x,12-game.ball.firstBounce.to.x)*6.4/12});void 0;''')
     pairs={}
     for side,wing in [(-1,'backhand'),(1,'forehand')]:
         for stance in ['good','cramped','late']:
@@ -27,6 +28,7 @@ with sync_playwright() as p:
             page.keyboard.up('j')
             shot=page.evaluate('inspect()');pairs[f'{wing}-{stance}']=shot
             assert shot['wing']==wing and shot['type']=='straight',shot
+            assert shot['depthMetres']>=7.09,shot
             if stance=='good':
                 assert shot['gap']<.22 and shot['setup']['advantage']>.8
                 page.evaluate('game.shake=null;game.impacts=[];game.draw(game)')
@@ -48,7 +50,7 @@ with sync_playwright() as p:
     assert all(s['type']=='straight' and s['gap']<.22 for s in ai),ai
     print('AI shared wall drives:',ai)
     rallies=page.evaluate('''()=>{
-      game.reset();game.serve();game.impacts=[];let hits=0,botDrives=0,weak=0,maxChain=0,chain=0;
+      game.reset();game.serve();game.impacts=[];let hits=0,botDrives=0,weak=0,maxChain=0,chain=0,botReturns=0,botVolleys=0,botRearReturns=0;
       let previous=game.ball;
       const active=()=>game.phase==='rally';
       for(let i=0;i<3600&&game.phase!=='finished';i++){
@@ -68,18 +70,20 @@ with sync_playwright() as p:
         }else game.movement.clear();
         tick();
         if(game.ball&&game.ball!==previous){
-          if(game.ball.sender===game.bot){botDrives+=Number(game.ball.type==='straight');weak+=Number(game.ball.quality<.6);}
+          if(game.ball.sender===game.bot){botDrives+=Number(game.ball.type==='straight');weak+=Number(game.ball.quality<.6);if(previous){botReturns++;botVolleys+=Number(previous.floorBounces===0);botRearReturns+=Number(previous.position.z*9.75/16>=7);}}
           chain++;maxChain=Math.max(maxChain,chain);previous=game.ball;
         }else if(!game.ball){chain=0;previous=null;}
       }
-      return {hits,botDrives,weak,maxChain,score:[game.user.score,game.bot.score],phase:game.phase};
+      return {hits,botDrives,weak,maxChain,botReturns,botVolleys,botRearReturns,score:[game.user.score,game.bot.score],phase:game.phase};
     }''')
     print('Length exchanges:',{k:v for k,v in rallies.items() if k!='notes'})
     assert rallies['botDrives']>=3 and rallies['maxChain']>=5,rallies
+    assert rallies['botVolleys']<=rallies['botReturns']*.25+1,rallies
+    assert rallies['botRearReturns']>=rallies['botReturns']*.65,rallies
     page.evaluate('game.reset();tick()')
     page.keyboard.press('k')
     page.keyboard.press('Escape')
-    assert page.get_by_role('heading',name='已暂停').is_visible()
+    assert page.get_by_role('heading',name='Paused').is_visible()
     page.locator('#menu-action').click()
     page.evaluate('tick(5000)')
     assert page.evaluate('game.bot.score')==7

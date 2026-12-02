@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="0 0 700 700">
+<defs>
+ <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#263a4d"/><stop offset="1" stop-color="#132437"/></linearGradient>
+ <linearGradient id="door" x2="1" y2="0"><stop stop-color="#283d50"/><stop offset=".5" stop-color="#334d61"/><stop offset="1" stop-color="#243a4e"/></linearGradient>
+ <linearGradient id="wood" x2="0" y2="1"><stop stop-color="#ae8961"/><stop offset="1" stop-color="#6b5343"/></linearGradient>
+ <linearGradient id="floor" x2="0" y2="1"><stop stop-color="#23374a"/><stop offset="1" stop-color="#13253a"/></linearGradient>
+ <pattern id="vents" width="24" height="8" patternUnits="userSpaceOnUse"><rect x="2" y="2" width="20" height="2" rx="1" fill="#132537"/><rect x="2" y="4" width="20" height="1" fill="#648096" opacity=".5"/></pattern>
+ <g id="locker"><rect width="146" height="452" rx="4" fill="url(#door)" stroke="#657d8d" stroke-opacity=".45"/><path d="M5 4H141V448" fill="none" stroke="#9bb3bf" stroke-opacity=".12"/><rect x="30" y="62" width="86" height="39" fill="url(#vents)"/><rect x="28" y="360" width="90" height="39" fill="url(#vents)"/><rect x="119" y="199" width="10" height="35" rx="4" fill="#111f30"/><path d="M124 204v21" stroke="#96b2bc" stroke-width="3"/><circle cx="124" cy="235" r="3" fill="#c4cdcc"/><rect x="54" y="23" width="38" height="20" rx="3" fill="#14273a" stroke="#607789"/></g>
+</defs>
+<path fill="url(#wall)" d="M0 0h700v700H0z"/>
+<path d="M24 49h652M24 56h652" stroke="#72919d" stroke-opacity=".22"/><path d="M86 34h180m168 0h180" stroke="#dce9e6" stroke-width="5" opacity=".48"/>
+<text x="350" y="86" text-anchor="middle" fill="#bacbd1" font-family="Arial,sans-serif" font-weight="700" font-size="12" letter-spacing="4">JUNIOR TEAM · LOCKER ROOM</text>
+<use href="#locker" x="38" y="110"/><use href="#locker" x="194" y="110"/><use href="#locker" x="350" y="110"/><use href="#locker" x="506" y="110"/>
+<g font-family="Arial,sans-serif" font-size="11" text-anchor="middle" fill="#b6c8ce"><text x="111" y="147">01</text><text x="267" y="147">02</text><text x="423" y="147">03</text><text x="579" y="147">04</text></g>
+<rect x="54" y="234" width="113" height="254" fill="#102135" stroke="#758d96" stroke-opacity=".5"/>
+<path d="M48 219l-19 12v272l19-16z" fill="#3a5264" stroke="#718b99" stroke-opacity=".65"/>
+<path d="M60 247h101" stroke="#71868f" stroke-width="3"/><path d="M88 247v13q0 6 6 6q6 0 6-6" stroke="#bdced0" stroke-width="3" fill="none"/>
+<path d="M97 270l-30 16h61z" fill="none" stroke="#8da9b4" stroke-width="2"/><path d="M77 288l-14 17l13 10l7-8v63h32v-63l6 8l13-10l-15-17z" fill="#9eb956" stroke="#172d38" stroke-width="2"/><path d="M87 291h24m-29 68h29" stroke="#d0e493" stroke-opacity=".5" stroke-width="3"/>
+<rect x="71" y="188" width="83" height="24" rx="3" fill="#caee70"/><text x="112" y="204" text-anchor="middle" fill="#263a37" font-family="Arial,sans-serif" font-size="11" font-weight="700" letter-spacing="2">NICK</text>
+<path d="M0 562h700v138H0z" fill="url(#floor)"/><g fill="none" stroke="#577084" stroke-opacity=".18"><path d="M0 615h700M0 667h700M120 562L50 700M275 562l-20 138M435 562l25 138M588 562l85 138"/></g>
+<ellipse cx="350" cy="646" rx="301" ry="23" fill="#071725" opacity=".6"/>
+<path d="M44 568h612l22 27H24z" fill="url(#wood)" stroke="#3d3835" stroke-width="2"/><path d="M25 595h653v12H25z" fill="#5d4d40"/><path d="M52 607h14v49H52zm582 0h14v49h-14zM206 607h11v49h-11zm276 0h11v49h-11z" fill="#102032"/>
+<path d="M38 579h626M31 589h638" stroke="#deb587" stroke-opacity=".35"/>
+<path d="M75 555h66v41h-66z" fill="#cdd7d1"/><path d="M87 558h8v37h-8zm23 0h3v37h-3z" fill="#a5b7b2"/><path d="M75 596h66v7h-66z" fill="#97aba8"/>
+<path d="M547 539h64q20 0 21 19l5 31h-107l3-31q1-19 14-19z" fill="#10263c" stroke="#698994" stroke-width="2"/><path d="M554 540q1-33 28-33q28 0 28 33" stroke="#0b1b2e" stroke-width="8" fill="none"/><path d="M548 552h72m-62 12h51" stroke="#b4d560" stroke-width="3"/><path d="M574 542v47" stroke="#385d71" stroke-width="2"/>
+<rect x="155" y="536" width="16" height="39" rx="5" fill="#709ca3" stroke="#b2d8d4" stroke-width="1.5"/><rect x="159" y="530" width="8" height="7" rx="2" fill="#c3d8ca"/>
+</svg>

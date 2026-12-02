@@ -8,6 +8,7 @@ with sync_playwright() as p:
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.add_init_script("window.requestAnimationFrame=()=>1;")
     page.goto(Path("index.html").resolve().as_uri(), wait_until="networkidle")
+    page.locator("#quick-match").click();page.locator('[data-difficulty="easy"]').click()
     page.evaluate("""window.dropFixture=(from)=>{
       game.reset();game.serve();
       game.sendBall(game.bot,{x:6,z:11,y:.8},{

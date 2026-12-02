@@ -1,0 +1,32 @@
+{
+  "source": "supplied-reference.png",
+  "method": "Original RGBA pixels with hand-traced transparency mask; no generated/repainted character. Rival rail occlusion repaired from adjacent original rows.",
+  "sprites": {
+    "nick": {
+      "bounds_in_reference": [
+        65,
+        15,
+        133,
+        94
+      ],
+      "foot_anchor": [
+        27,
+        77
+      ],
+      "height": 76
+    },
+    "rival": {
+      "bounds_in_reference": [
+        188,
+        101,
+        270,
+        194
+      ],
+      "foot_anchor": [
+        53,
+        91
+      ],
+      "height": 89
+    }
+  }
+}
